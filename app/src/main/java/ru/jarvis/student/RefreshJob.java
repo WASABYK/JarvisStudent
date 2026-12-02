@@ -5,7 +5,7 @@ public class RefreshJob extends JobService {
  private Thread worker;
  public static void register(Context c){
   JobScheduler scheduler=(JobScheduler)c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-  if(scheduler.getPendingJob(342)==null)scheduler.schedule(new JobInfo.Builder(342,new ComponentName(c,RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(15*60*1000L).setPersisted(true).build());
+  scheduler.cancel(342);if(scheduler.getPendingJob(343)==null)scheduler.schedule(new JobInfo.Builder(343,new ComponentName(c,RefreshJob.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(15*60*1000L).setPersisted(true).build());
  }
  @Override public boolean onStartJob(JobParameters args){
   worker=new Thread(()->{
