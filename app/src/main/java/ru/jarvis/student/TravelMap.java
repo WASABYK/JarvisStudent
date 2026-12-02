@@ -26,6 +26,7 @@ public class TravelMap {
  private final List<Session> sessions=new ArrayList<>();
  private final List<Session.RouteListener> listeners=new ArrayList<>();
  private boolean active;
+ private TimeOptions cityTime(){try{long target=java.time.LocalDateTime.of(java.time.LocalDate.parse(a.val(a.date)),java.time.LocalTime.parse(a.val(a.lesson))).atZone(StudentData.ZONE).minusMinutes(a.num(a.buffer)).toInstant().toEpochMilli();return new TimeOptions(null,target);}catch(Exception e){return new TimeOptions();}}
  private int walk=-1,city=-1;
  public TravelMap(MainActivity a){this.a=a;prefs=a.getSharedPreferences("student",0);}
  static Point point(double[] v){return new Point(v[0],v[1]);}
@@ -76,8 +77,7 @@ public class TravelMap {
     com.yandex.mapkit.map.PolylineMapObject line=objects.addPolyline(route.getGeometry());
     line.setStrokeColor(foot?0xff61dfff:0xff59de96);line.setStrokeWidth(5f);
     try{
-     Object metadata=route.getMetadata();Object weight=metadata.getClass().getMethod("getWeight").invoke(metadata);Object time=weight.getClass().getMethod("getTime").invoke(weight);Number value=(Number)time.getClass().getMethod("getValue").invoke(time);
-     int mins=(int)Math.ceil(value.doubleValue()/60d);
+     int mins=(int)Math.ceil(route.getMetadata().getWeight().getTime().getValue()/60d);
      if(foot){walk=mins;prefs.edit().putString("walk",String.valueOf(mins)).apply();a.walk.setText(String.valueOf(mins));}else{city=mins;prefs.edit().putString("city",String.valueOf(mins)).apply();a.city.setText(String.valueOf(mins));}
      status.setText("До станции: "+(walk<0?"—":walk+" мин")+"   ·   До вуза: "+(city<0?"—":city+" мин"));
      if(walk>=0&&city>=0){prefs.edit().putBoolean("route_measured",true).putLong("route_stamp",System.currentTimeMillis()).apply();a.calculate();}
@@ -86,7 +86,7 @@ public class TravelMap {
    public void onMasstransitRoutesError(com.yandex.runtime.Error error){if(active)status.setText((foot?"Пеший":"Городской")+" маршрут недоступен. Проверь доступ к маршрутизации MapKit.");}
   };
   listeners.add(listener);
-  try{Session session=foot?pedestrian.requestRoutes(points,new TimeOptions(),new RouteOptions(),listener):transit.requestRoutes(points,new TransitOptions(0,new TimeOptions()),new RouteOptions(),listener);sessions.add(session);}
+  try{Session session=foot?pedestrian.requestRoutes(points,new TimeOptions(),new RouteOptions(new FitnessOptions(false,false)),listener):transit.requestRoutes(points,new TransitOptions(0,cityTime()),new RouteOptions(new FitnessOptions(false,false)),listener);sessions.add(session);}
   catch(Exception e){status.setText("Маршрутизация недоступна на текущем тарифе");}
  }
  public void stop(){if(!active)return;active=false;for(Session s:sessions)try{s.cancel();}catch(Exception ignored){}sessions.clear();listeners.clear();view.onStop();MapKitFactory.getInstance().onStop();}
