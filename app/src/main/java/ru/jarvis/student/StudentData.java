@@ -57,9 +57,10 @@ public final class StudentData {
  public static JSONArray schedule(Context c)throws Exception{
   LocalDate now=LocalDate.now(ZONE);LocalDate start=now.minusDays(now.getDayOfWeek().getValue()-1);
   JSONArray out=new JSONArray();Set<String> ids=new HashSet<>();
+  try{out=RutApi.load();}catch(Exception apiFailure){
   for(int week=0;week<2;week++){
    LocalDate ref=start.plusWeeks(week);Exception failure=null;JSONArray chunk=null;
-   for(String host:new String[]{"https://miit.ru","https://www.miit.ru","https://rut-miit.ru"})try{
+   for(String host:new String[]{"https://www.rut-miit.ru","https://www.miit.ru","https://miit.ru"})try{
     Document doc=Jsoup.connect(host+"/timetable/193875?start="+ref+"&type=1").userAgent("Mozilla/5.0 (Android) JARVIS Student").timeout(12000).get();
     if(!doc.text().contains("ТСА-342"))throw new IOException("Не найдена группа ТСА-342");
     chunk=parse(doc,ref);if(chunk.length()>0)break;
@@ -67,14 +68,15 @@ public final class StudentData {
    if(chunk!=null)for(int i=0;i<chunk.length();i++){JSONObject o=chunk.getJSONObject(i);if(ids.add(o.toString()))out.put(o);}
    if(week==0&&out.length()==0&&failure!=null)throw failure;
   }
+  }
   if(out.length()==0)throw new IOException("Формат расписания не распознан");
   android.content.SharedPreferences p=c.getSharedPreferences("student",0);String today=now.toString(),tomorrow=now.plusDays(1).toString();
   StringBuilder a=new StringBuilder(),b=new StringBuilder();JSONObject next=null;
-  for(int i=0;i<out.length();i++){JSONObject o=out.getJSONObject(i);String date=o.getString("date"),time=o.getString("time"),title=o.getString("title");if(date.equals(today))a.append(time).append("  ").append(title).append('\n');if(date.equals(tomorrow))b.append(time).append("  ").append(title).append('\n');if(date.compareTo(tomorrow)>=0&&(next==null||(date+"T"+time).compareTo(next.getString("date")+"T"+next.getString("time"))<0))next=o;}
+  for(int i=0;i<out.length();i++){JSONObject o=out.getJSONObject(i);String date=o.getString("date"),time=o.getString("time"),title=o.getString("title");if(date.equals(today))a.append(time).append("  ").append(title).append('\n');if(date.equals(tomorrow))b.append(time).append("  ").append(title).append('\n');if((date+"T"+time).compareTo(ZonedDateTime.now(ZONE).format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")))>0&&(next==null||(date+"T"+time).compareTo(next.getString("date")+"T"+next.getString("time"))<0))next=o;}
   SharedPreferences.Editor ed=p.edit().putString("schedule_json",out.toString()).putString("schedule_today",a.length()==0?"На сегодня пары не найдены":a.toString()).putString("schedule_tomorrow",b.length()==0?"На завтра пары не найдены":b.toString()).putString("schedule_stamp",ZonedDateTime.now(ZONE).toString()).putString("schedule_error","");
-  if(next!=null)ed.putString("date",next.getString("date")).putString("lesson",next.getString("time"));ed.apply();return out;
+  if(next!=null)ed.putString("date",next.getString("date")).putString("lesson",next.getString("time"));else ed.remove("date").remove("lesson");ed.apply();return out;
  }
- public static String get(String url)throws Exception{HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();conn.setConnectTimeout(12000);conn.setReadTimeout(12000);conn.setRequestProperty("Accept","application/json");try{int code=conn.getResponseCode();if(code!=200)throw new IOException("HTTP "+code);try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return out.toString("UTF-8");}}finally{conn.disconnect();}}
+ public static String get(String url)throws Exception{HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();conn.setConnectTimeout(12000);conn.setReadTimeout(12000);conn.setRequestProperty("Accept","application/json");conn.setRequestProperty("User-Agent","JARVIS Student/0.4 (Android)");try{int code=conn.getResponseCode();if(code!=200)throw new IOException("HTTP "+code);try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return out.toString("UTF-8");}}finally{conn.disconnect();}}
  public static double[] geocode(String key,String query)throws Exception{
   JSONObject o=new JSONObject(get("https://geocode-maps.yandex.ru/1.x/?format=json&results=1&apikey="+Uri.encode(key)+"&geocode="+Uri.encode(query)));
   String[] s=o.getJSONObject("response").getJSONObject("GeoObjectCollection").getJSONArray("featureMember").getJSONObject(0).getJSONObject("GeoObject").getJSONObject("Point").getString("pos").split(" ");
@@ -91,21 +93,21 @@ public final class StudentData {
   SharedPreferences p=c.getSharedPreferences("student",0);String key=p.getString("key","");if(key.isEmpty())return;
   ZonedDateTime now=ZonedDateTime.now(ZONE);JSONArray a=trains(key,now.toLocalDate());ArrayList<ZonedDateTime> times=new ArrayList<>();
   for(int i=0;i<a.length();i++)try{JSONObject o=a.getJSONObject(i);ZonedDateTime d=OffsetDateTime.parse(o.getString("departure")).atZoneSameInstant(ZONE);if(d.isAfter(now))times.add(d);}catch(Exception ignored){}
-  Collections.sort(times);StringBuilder b=new StringBuilder();DateTimeFormatter fmt=DateTimeFormatter.ofPattern("HH:mm");
+  Collections.sort(times);StringBuilder b=new StringBuilder();JSONArray departures=new JSONArray();for(ZonedDateTime t:times)departures.put(t.toString());DateTimeFormatter fmt=DateTimeFormatter.ofPattern("HH:mm");
   for(int i=0;i<Math.min(3,times.size());i++){if(i>0)b.append("  ·  ");b.append(times.get(i).format(fmt));}
-  p.edit().putString("next_trains",b.length()==0?"Ближайших рейсов сегодня нет":b.toString()).putString("next_train_iso",times.isEmpty()?"":times.get(0).toString()).putLong("trains_stamp",System.currentTimeMillis()).apply();
+  p.edit().putString("next_trains",b.length()==0?"Ближайших рейсов сегодня нет":b.toString()).putString("departures_json",departures.toString()).putString("next_train_iso",times.isEmpty()?"":times.get(0).toString()).putLong("trains_stamp",System.currentTimeMillis()).apply();
  }
  public static long minutes(SharedPreferences p,String key)throws Exception{long n=Long.parseLong(p.getString(key,""));if(n<0||n>600)throw new IOException("Недопустимое время");return n;}
  public static synchronized String plan(Context c)throws Exception{
-  SharedPreferences p=c.getSharedPreferences("student",0);String key=p.getString("key","");if(key.isEmpty())throw new IOException("В настройках нужен ключ Яндекс Расписаний");
+  SharedPreferences p=c.getSharedPreferences("student",0);String key=p.getString("key","");if(key.isEmpty())throw new IOException("В настройках нужен ключ Яндекс Расписаний");if(!State.scheduleFresh(p))throw new IOException("Нет подтверждённого расписания");if(!State.routeFresh(p))throw new IOException("Сначала рассчитай маршрут на карте");if(!State.lessonValid(p))throw new IOException("Нет подтверждённой будущей пары");
   ZonedDateTime now=ZonedDateTime.now(ZONE);
   ZonedDateTime start=LocalDateTime.of(LocalDate.parse(p.getString("date","")),LocalTime.parse(p.getString("lesson",""))).atZone(ZONE);
   long w=minutes(p,"walk"),city=minutes(p,"city"),prep=minutes(p,"prep"),buf=minutes(p,"buffer");JSONArray a=trains(key,start.toLocalDate());ZonedDateTime best=null,arr=null;
-  for(int i=0;i<a.length();i++)try{JSONObject s=a.getJSONObject(i);ZonedDateTime d=OffsetDateTime.parse(s.getString("departure")).atZoneSameInstant(ZONE),ar=OffsetDateTime.parse(s.getString("arrival")).atZoneSameInstant(ZONE);if(!ar.plusMinutes(city+buf).isAfter(start)&&d.minusMinutes(w+5).isAfter(now)&&(best==null||d.isAfter(best))){best=d;arr=ar;}}catch(Exception ignored){}
+  for(int i=0;i<a.length();i++)try{JSONObject s=a.getJSONObject(i);ZonedDateTime d=OffsetDateTime.parse(s.getString("departure")).atZoneSameInstant(ZONE),ar=OffsetDateTime.parse(s.getString("arrival")).atZoneSameInstant(ZONE);if(!ar.plusMinutes(city+buf).isAfter(start)&&d.minusMinutes(w+5+prep).isAfter(now)&&(best==null||d.isAfter(best))){best=d;arr=ar;}}catch(Exception ignored){}
   if(best==null)throw new IOException("Подходящий рейс не найден");
   ZonedDateTime leave=best.minusMinutes(w+5),alarm=leave.minusMinutes(prep);DateTimeFormatter fmt=DateTimeFormatter.ofPattern("dd.MM HH:mm");
   String plan="Подъём: "+alarm.format(fmt)+"\nВыход: "+leave.format(fmt)+"\nЭлектричка: "+best.format(fmt)+"\nВуз: "+arr.plusMinutes(city).format(fmt);
-  p.edit().putString("plan",plan).putString("wake_iso",alarm.toString()).putString("train_departure_iso",best.toString()).putLong("plan_stamp",System.currentTimeMillis()).apply();
+  p.edit().putString("plan",plan).putString("wake_iso",alarm.toString()).putString("train_departure_iso",best.toString()).putString("plan_for",start.toLocalDate()+"T"+start.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm"))).putLong("plan_stamp",System.currentTimeMillis()).apply();
   return plan;
  }
  public static void refresh(Context c){try{schedule(c);}catch(Exception e){c.getSharedPreferences("student",0).edit().putString("schedule_error","Обновление не удалось. Показан последний сохранённый результат.").apply();}}
