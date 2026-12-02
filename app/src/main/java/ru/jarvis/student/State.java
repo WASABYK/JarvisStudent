@@ -1,0 +1,22 @@
+package ru.jarvis.student;
+import android.content.*;
+import java.time.*;
+import java.time.format.*;
+import org.json.*;
+import java.util.*;
+final class State {
+ static final DateTimeFormatter HM=DateTimeFormatter.ofPattern("HH:mm");
+ static ZonedDateTime now(){return ZonedDateTime.now(StudentData.ZONE);}
+ static boolean scheduleFresh(SharedPreferences p){try{long age=Duration.between(ZonedDateTime.parse(p.getString("schedule_stamp","")),now()).toMinutes();return age>=0&&age<1440&&p.getString("schedule_error","").isEmpty()&&p.contains("schedule_json");}catch(Exception e){return false;}}
+ static boolean routeFresh(SharedPreferences p){long age=System.currentTimeMillis()-p.getLong("route_stamp",0);return p.getBoolean("route_measured",false)&&age>=0&&age<86400000L;}
+ static boolean lessonValid(SharedPreferences p){try{String d=p.getString("date",""),t=p.getString("lesson","");if(!LocalDateTime.parse(d+"T"+t).atZone(StudentData.ZONE).isAfter(now()))return false;JSONArray a=new JSONArray(p.getString("schedule_json","[]"));for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);if(o.optString("date").equals(d)&&o.optString("time").equals(t))return true;}}catch(Exception ignored){}return false;}
+ static boolean planValid(SharedPreferences p){try{return scheduleFresh(p)&&routeFresh(p)&&lessonValid(p)&&(p.getString("date","")+"T"+p.getString("lesson","")).equals(p.getString("plan_for",""))&&ZonedDateTime.parse(p.getString("train_departure_iso","")).isAfter(now())&&p.getLong("plan_stamp",0)>0;}catch(Exception e){return false;}}
+ static JSONObject next(SharedPreferences p){try{JSONArray a=new JSONArray(p.getString("schedule_json","[]"));JSONObject best=null;String time=now().toLocalDateTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"));for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);String t=o.optString("date")+"T"+o.optString("time");if(t.compareTo(time)>0&&(best==null||t.compareTo(best.optString("date")+"T"+best.optString("time"))<0))best=o;}return best;}catch(Exception e){return null;}}
+ static String scheduleStatus(SharedPreferences p){if(scheduleFresh(p))return "Обновлено · "+ZonedDateTime.parse(p.getString("schedule_stamp","")).format(HM)+" МСК";return p.contains("schedule_json")?"Кэш · требуется обновление":p.getString("schedule_error","").isEmpty()?"Ожидание синхронизации":"Расписание недоступно";}
+ static String today(SharedPreferences p,int count){try{JSONArray a=new JSONArray(p.getString("schedule_json","[]"));StringBuilder b=new StringBuilder();int n=0;for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);if(!o.optString("date").equals(now().toLocalDate().toString()))continue;if(n++>=count)break;if(b.length()>0)b.append("\n");b.append(o.optString("time")).append("  ").append(o.optString("name",o.optString("title")));if(!o.optString("room").isEmpty())b.append(" · ").append(o.optString("room"));}return b.length()==0?(scheduleFresh(p)?"На сегодня занятий нет":"Нет подтверждённых данных"):b.toString();}catch(Exception e){return "Расписание не получено";}}
+ static String train(SharedPreferences p){try{long age=System.currentTimeMillis()-p.getLong("trains_stamp",0);if(age<0||age>3600000L)return "Обнови рейсы";JSONArray a=new JSONArray(p.getString("departures_json","[]"));StringBuilder b=new StringBuilder();int count=0;for(int i=0;i<a.length()&&count<3;i++){ZonedDateTime t=ZonedDateTime.parse(a.getString(i));if(!t.isAfter(now()))continue;if(count++>0)b.append(" · ");b.append(t.format(HM));}return count==0?"Нет будущих рейсов в кэше":b.toString();}catch(Exception e){return "Рейсы не загружены";}}
+ static String wake(SharedPreferences p){if(!planValid(p))return "—";try{return ZonedDateTime.parse(p.getString("wake_iso","")).format(DateTimeFormatter.ofPattern("dd.MM · HH:mm"));}catch(Exception e){return "—";}}
+ static String plan(SharedPreferences p){if(planValid(p))return p.getString("plan","");if(!scheduleFresh(p))return "Ожидаем подтверждённое расписание";if(!routeFresh(p))return "Построй маршрут от места отправления";return "Нет актуального расчёта поездки";}
+ static void clearPlan(Context c){SharedPreferences p=c.getSharedPreferences("student",0);p.edit().remove("plan_for").remove("plan").remove("wake_iso").remove("train_departure_iso").remove("plan_stamp").apply();WakeAlarm.cancel(c);}
+ static void scheduleError(Context c){c.getSharedPreferences("student",0).edit().putString("schedule_error","Не удалось получить расписание РУТ").apply();}
+}
