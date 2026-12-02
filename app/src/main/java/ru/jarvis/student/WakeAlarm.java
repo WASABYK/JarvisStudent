@@ -9,7 +9,7 @@ public class WakeAlarm extends BroadcastReceiver {
  static PendingIntent launch(Context c){return PendingIntent.getActivity(c,343,new Intent(c,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);}
  public static void cancel(Context c){((AlarmManager)c.getSystemService(Context.ALARM_SERVICE)).cancel(signal(c));c.getSharedPreferences("student",0).edit().remove("alarm_scheduled").apply();}
  public static boolean schedule(Context c){
-  SharedPreferences p=c.getSharedPreferences("student",0);if(!p.getBoolean("auto_alarm",false))return false;
+  SharedPreferences p=c.getSharedPreferences("student",0);if(!p.getBoolean("auto_alarm",false))return false;if(!State.planValid(p)){cancel(c);return false;}
   try{
    ZonedDateTime wake=ZonedDateTime.parse(p.getString("wake_iso",""));long when=wake.toInstant().toEpochMilli();if(when<=System.currentTimeMillis())return false;
    AlarmManager m=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
@@ -19,7 +19,7 @@ public class WakeAlarm extends BroadcastReceiver {
   }catch(Exception e){return false;}
  }
  @Override public void onReceive(Context c,Intent intent){
-  if(!c.getSharedPreferences("student",0).getBoolean("auto_alarm",false))return;
+  if(!c.getSharedPreferences("student",0).getBoolean("auto_alarm",false)||!State.planValid(c.getSharedPreferences("student",0)))return;
   NotificationManager n=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
   NotificationChannel channel=new NotificationChannel("wake","Подъём JARVIS",NotificationManager.IMPORTANCE_HIGH);
   channel.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());channel.enableVibration(true);n.createNotificationChannel(channel);
