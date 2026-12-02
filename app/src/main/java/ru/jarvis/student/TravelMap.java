@@ -26,20 +26,20 @@ public class TravelMap {
  private final List<Session> sessions=new ArrayList<>();
  private final List<Session.RouteListener> listeners=new ArrayList<>();
  private boolean active;
- private TimeOptions cityTime(){try{long target=java.time.LocalDateTime.of(java.time.LocalDate.parse(a.val(a.date)),java.time.LocalTime.parse(a.val(a.lesson))).atZone(StudentData.ZONE).minusMinutes(a.num(a.buffer)).toInstant().toEpochMilli();return new TimeOptions(null,target);}catch(Exception e){return new TimeOptions();}}
+ private TimeOptions cityTime(){try{long target=java.time.LocalDateTime.of(java.time.LocalDate.parse(a.val(a.date)),java.time.LocalTime.parse(a.val(a.lesson))).atZone(StudentData.ZONE).minusMinutes(a.num(a.buffer)).toInstant().getEpochSecond();return new TimeOptions(null,target);}catch(Exception e){return new TimeOptions();}}
  private int walk=-1,city=-1;
  public TravelMap(MainActivity a){this.a=a;prefs=a.getSharedPreferences("student",0);}
  static Point point(double[] v){return new Point(v[0],v[1]);}
  public void open(){
   String mapKey=prefs.getString("mapkey",""), geo=prefs.getString("geokey","");
-  if(mapKey.isEmpty()||geo.isEmpty()){Toast.makeText(a,"Сохрани ключи MapKit и геокодера в настройках",1).show();return;}
+  if(mapKey.trim().isEmpty()){Toast.makeText(a,"Сохрани ключ MapKit в настройках",1).show();return;}
   if(a.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=0&&a.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)!=0){a.requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION},7);return;}
   try{
-   if(!initialized){MapKitFactory.setApiKey(mapKey);MapKitFactory.initialize(a.getApplicationContext());initialized=true;}
+   if(!initialized){MapKitFactory.setApiKey(mapKey.trim());MapKitFactory.initialize(a);initialized=true;}
    view=new MapView(a);status=new TextView(a);status.setTextColor(Color.WHITE);status.setPadding(20,18,20,18);status.setText("Получаем геопозицию и строим маршруты…");
    LinearLayout panel=new LinearLayout(a);panel.setOrientation(1);panel.setBackgroundColor(0xff141e2b);panel.addView(status);panel.addView(view,new LinearLayout.LayoutParams(-1,a.dp(420)));
    dialog=new AlertDialog.Builder(a).setTitle("МЦД-2 · путь до университета").setView(panel).setPositiveButton("Закрыть",null).create();
-   dialog.setOnDismissListener(d->stop());dialog.show();MapKitFactory.getInstance().onStart();view.onStart();active=true;
+   dialog.setOnDismissListener(d->stop());dialog.show();MapKitFactory.getInstance().onStart();view.onStart();active=true;view.getMapWindow().getMap().setNightModeEnabled(true);
    view.getMapWindow().getMap().move(new CameraPosition(new Point(55.80,37.57),12f,0f,0f));
    pedestrian=TransportFactory.getInstance().createPedestrianRouter();transit=TransportFactory.getInstance().createMasstransitRouter();
    LocationManager lm=(LocationManager)a.getSystemService(Context.LOCATION_SERVICE);Location loc=null;
@@ -56,9 +56,13 @@ public class TravelMap {
  private void resolve(String geo,Location loc){
   if(!active)return;
   new java.lang.Thread(()->{try{
-   Point station=point(StudentData.geocode(geo,"Москва, железнодорожная станция Красный Балтиец"));
-   Point exit=point(StudentData.geocode(geo,"Москва, железнодорожная станция Дмитровская"));
-   Point uni=point(StudentData.geocode(geo,prefs.getString("campus","Москва, улица Образцова, 9 стр 9")));
+   Point station=new Point(55.8155,37.5264);
+   Point exit=new Point(55.807903,37.578220);
+   String address=prefs.getString("campus","Москва, улица Образцова, 9 стр 9");
+   Point target;
+   if(address.equals("Москва, улица Образцова, 9 стр 9"))target=new Point(55.788066,37.605997);
+   else target=point(StudentData.geocode(geo,address));
+   final Point uni=target;
    a.runOnUiThread(()->{
     if(!active)return;
     view.getMapWindow().getMap().move(new CameraPosition(station,13f,0f,0f));
@@ -66,13 +70,13 @@ public class TravelMap {
     else status.setText("GPS не получен. Показываем маршрут от Дмитровской.");
     request(exit,uni,false);
    });
-  }catch(Exception e){a.runOnUiThread(()->{if(active)status.setText("Геокодер недоступен. Проверь ключ и подключение.");});}}).start();
+  }catch(Exception e){a.runOnUiThread(()->{if(active)status.setText("Не удалось определить изменённый адрес корпуса: "+e.getClass().getSimpleName());});}}).start();
  }
  private void request(Point start,Point end,boolean foot){
   List<RequestPoint> points=Arrays.asList(new RequestPoint(start,RequestPointType.WAYPOINT,null,null,null),new RequestPoint(end,RequestPointType.WAYPOINT,null,null,null));
   Session.RouteListener listener=new Session.RouteListener(){
    public void onMasstransitRoutes(List<Route> routes){
-    if(!active||routes.isEmpty())return;
+    if(!active)return;if(routes.isEmpty()){status.setText("Сервис не нашёл маршрут");return;}
     Route route=routes.get(0);MapObjectCollection objects=view.getMapWindow().getMap().getMapObjects();
     com.yandex.mapkit.map.PolylineMapObject line=objects.addPolyline(route.getGeometry());
     line.setStrokeColor(foot?0xff61dfff:0xff59de96);line.setStrokeWidth(5f);
@@ -83,7 +87,7 @@ public class TravelMap {
      if(walk>=0&&city>=0){prefs.edit().putBoolean("route_measured",true).putLong("route_stamp",System.currentTimeMillis()).apply();a.calculate();}
     }catch(Exception e){status.setText("Маршрут построен; время недоступно");}
    }
-   public void onMasstransitRoutesError(com.yandex.runtime.Error error){if(active)status.setText((foot?"Пеший":"Городской")+" маршрут недоступен. Проверь доступ к маршрутизации MapKit.");}
+   public void onMasstransitRoutesError(com.yandex.runtime.Error error){if(active)status.setText((foot?"Пеший":"Городской")+" маршрут: "+error.getClass().getSimpleName()+" · проверь сеть и доступ MapKit.");}
   };
   listeners.add(listener);
   try{Session session=foot?pedestrian.requestRoutes(points,new TimeOptions(),new RouteOptions(new FitnessOptions(false,false)),listener):transit.requestRoutes(points,new TransitOptions(0,cityTime()),new RouteOptions(new FitnessOptions(false,false)),listener);sessions.add(session);}
