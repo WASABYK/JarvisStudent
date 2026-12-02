@@ -1,13 +1,19 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:orientation="vertical" android:background="@drawable/widget_bg" android:padding="16dp" android:layout_width="match_parent" android:layout_height="match_parent">
-<TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="J.A.R.V.I.S. · ТСА-342" android:textColor="#F1F0EE" android:textSize="18sp" android:textStyle="bold"/>
-<LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp">
-<LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1.2" android:layout_height="match_parent" android:paddingEnd="8dp">
-<TextView android:id="@+id/leftLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ПАРЫ" android:textColor="#A4A4A8" android:textSize="10sp"/>
-<TextView android:id="@+id/info" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#F4F6F9" android:textSize="12sp" android:maxLines="6" android:ellipsize="end"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:orientation="vertical" android:background="@drawable/widget_bg" android:padding="13dp" android:layout_width="match_parent" android:layout_height="match_parent">
+<LinearLayout android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
+<TextView android:id="@+id/title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textColor="#F5F5F6" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+<TextView android:id="@+id/previous" android:layout_width="32dp" android:layout_height="30dp" android:gravity="center" android:text="‹" android:textColor="#EEEEEF" android:textSize="24sp"/>
+<TextView android:id="@+id/next" android:layout_width="32dp" android:layout_height="30dp" android:gravity="center" android:text="›" android:textColor="#EEEEEF" android:textSize="24sp"/>
 </LinearLayout>
-<LinearLayout android:id="@+id/right" android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:paddingStart="8dp">
-<TextView android:id="@+id/rightLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="МЦД-2" android:textColor="#A4A4A8" android:textSize="10sp"/>
-<TextView android:id="@+id/transport" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#A1C8B0" android:textSize="16sp" android:maxLines="5"/>
+<LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp">
+<LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1.15" android:layout_height="match_parent" android:padding="9dp" android:background="@drawable/widget_panel">
+<TextView android:id="@+id/leftLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#B6B6BA" android:textSize="10sp"/>
+<TextView android:id="@+id/info" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="5dp" android:textColor="#F4F4F5" android:textSize="12sp" android:maxLines="9" android:ellipsize="end"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/right" android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_marginStart="7dp" android:padding="9dp" android:background="@drawable/widget_panel">
+<TextView android:id="@+id/rightLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#B6B6BA" android:textSize="10sp" android:maxLines="2"/>
+<TextView android:id="@+id/transport" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:textColor="#EEEEEF" android:textSize="12sp" android:maxLines="6" android:ellipsize="end"/>
+<TextView android:id="@+id/walkLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ПЕШКОМ ДО СТАНЦИИ" android:textColor="#B6B6BA" android:textSize="9sp"/>
+<TextView android:id="@+id/walkValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#F4F4F5" android:textSize="23sp" android:fontFamily="sans-serif-medium" android:maxLines="1"/>
 </LinearLayout></LinearLayout>
-<TextView android:id="@+id/footer" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#A4A4A8" android:textSize="10sp" android:maxLines="1"/>
+<TextView android:id="@+id/footer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="#A4A4A8" android:textSize="10sp" android:maxLines="1"/>
 </LinearLayout>
