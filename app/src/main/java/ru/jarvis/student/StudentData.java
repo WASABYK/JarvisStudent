@@ -76,14 +76,14 @@ public final class StudentData {
   SharedPreferences.Editor ed=p.edit().putString("schedule_json",out.toString()).putString("schedule_today",a.length()==0?"На сегодня пары не найдены":a.toString()).putString("schedule_tomorrow",b.length()==0?"На завтра пары не найдены":b.toString()).putString("schedule_stamp",ZonedDateTime.now(ZONE).toString()).putString("schedule_error","");
   if(next!=null)ed.putString("date",next.getString("date")).putString("lesson",next.getString("time"));else ed.remove("date").remove("lesson");ed.apply();return out;
  }
- public static String get(String url)throws Exception{HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();conn.setConnectTimeout(12000);conn.setReadTimeout(12000);conn.setRequestProperty("Accept","application/json");conn.setRequestProperty("User-Agent","JARVIS Student/0.4 (Android)");try{int code=conn.getResponseCode();if(code!=200)throw new IOException("HTTP "+code);try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return out.toString("UTF-8");}}finally{conn.disconnect();}}
+ public static String get(String url)throws Exception{HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();conn.setConnectTimeout(12000);conn.setReadTimeout(12000);conn.setRequestProperty("Accept","application/json");conn.setRequestProperty("User-Agent","JARVIS Student/0.5 (Android)");try{int code=conn.getResponseCode();if(code!=200)throw new IOException("HTTP "+code);try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return out.toString("UTF-8");}}finally{conn.disconnect();}}
  public static double[] geocode(String key,String query)throws Exception{
   JSONObject o=new JSONObject(get("https://geocode-maps.yandex.ru/1.x/?format=json&results=1&apikey="+Uri.encode(key)+"&geocode="+Uri.encode(query)));
   String[] s=o.getJSONObject("response").getJSONObject("GeoObjectCollection").getJSONArray("featureMember").getJSONObject(0).getJSONObject("GeoObject").getJSONObject("Point").getString("pos").split(" ");
   return new double[]{Double.parseDouble(s[1]),Double.parseDouble(s[0])};
  }
 
- public static String trainUrl(String key,LocalDate day){return "https://api.rasp.yandex.net/v3.0/search/?apikey="+Uri.encode(key)+"&from="+FROM+"&to="+TO+"&date="+day+"&transport_types=suburban&format=json&limit=100";}
+ public static String trainUrl(String key,LocalDate day){return "https://api.rasp.yandex-net.ru/v3.0/search/?apikey="+Uri.encode(key)+"&from="+FROM+"&to="+TO+"&date="+day+"&transport_types=suburban&format=json&limit=100";}
  public static JSONArray trains(String key,LocalDate date)throws Exception{
   String base=trainUrl(key,date);JSONArray all=new JSONArray();int offset=0;
   while(offset<600){JSONObject o=new JSONObject(get(base+"&offset="+offset));JSONArray a=o.getJSONArray("segments");for(int i=0;i<a.length();i++)all.put(a.getJSONObject(i));offset+=a.length();int total=o.optJSONObject("pagination")==null?offset:o.getJSONObject("pagination").optInt("total",offset);if(a.length()==0||offset>=total||a.length()<100)break;}
