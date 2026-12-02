@@ -17,8 +17,9 @@ public class Widget extends AppWidgetProvider {
   for(int id:ids){
    RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget);
    String title="JARVIS · ТСА-342",left="СЕГОДНЯ · П/Г 2",right="МЦД-2",info=compact(schedule),transport=plan;boolean dual=true;
+   String trains=p.getString("next_trains","");long age=System.currentTimeMillis()-p.getLong("trains_stamp",0);if(!trains.isEmpty()&&age<3600000L)transport="Ближайшие\n"+trains+"\n"+plan;
    if(this instanceof Schedule){title="РАСПИСАНИЕ";info=schedule;dual=false;}
-   else if(this instanceof Route){title="МЦД-2 · МАРШРУТ";left="Красный Балтиец → Дмитровская";info=plan;dual=false;}
+   else if(this instanceof Route){title="МЦД-2 · МАРШРУТ";left="Красный Балтиец → Дмитровская";info=transport;dual=false;}
    else if(this instanceof Tasks){title="ДЕДЛАЙНЫ";left="ЗАДАЧИ";info=p.getString("tasks","Нет задач").trim();dual=false;}
    else if(this instanceof Alarm){title="БУДИЛЬНИК";left="ПОДЪЁМ";info=plan.split("\n")[0];dual=false;}
    v.setTextViewText(R.id.title,title);v.setTextViewText(R.id.leftLabel,left);v.setTextViewText(R.id.info,info);v.setTextViewText(R.id.rightLabel,right);v.setTextViewText(R.id.transport,transport);v.setTextViewText(R.id.footer,updated);v.setViewVisibility(R.id.right,dual?View.VISIBLE:View.GONE);
