@@ -1,13 +1,13 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:orientation="vertical" android:background="@drawable/widget_bg" android:padding="12dp" android:layout_width="match_parent" android:layout_height="match_parent">
-<TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="J.A.R.V.I.S. · ТСА-342" android:textColor="#EAF0F8" android:textSize="16sp" android:textStyle="bold"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:orientation="vertical" android:background="@drawable/widget_bg" android:padding="16dp" android:layout_width="match_parent" android:layout_height="match_parent">
+<TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="J.A.R.V.I.S. · ТСА-342" android:textColor="#F1F0EE" android:textSize="18sp" android:textStyle="bold"/>
 <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp">
 <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1.2" android:layout_height="match_parent" android:paddingEnd="8dp">
-<TextView android:id="@+id/leftLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ПАРЫ" android:textColor="#9FA9B8" android:textSize="10sp"/>
+<TextView android:id="@+id/leftLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ПАРЫ" android:textColor="#A4A4A8" android:textSize="10sp"/>
 <TextView android:id="@+id/info" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#F4F6F9" android:textSize="12sp" android:maxLines="6" android:ellipsize="end"/>
 </LinearLayout>
 <LinearLayout android:id="@+id/right" android:orientation="vertical" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:paddingStart="8dp">
-<TextView android:id="@+id/rightLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="МЦД-2" android:textColor="#9FA9B8" android:textSize="10sp"/>
-<TextView android:id="@+id/transport" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#71DBA0" android:textSize="14sp" android:maxLines="5"/>
+<TextView android:id="@+id/rightLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="МЦД-2" android:textColor="#A4A4A8" android:textSize="10sp"/>
+<TextView android:id="@+id/transport" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#A1C8B0" android:textSize="16sp" android:maxLines="5"/>
 </LinearLayout></LinearLayout>
-<TextView android:id="@+id/footer" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#9FA9B8" android:textSize="10sp" android:maxLines="1"/>
+<TextView android:id="@+id/footer" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#A4A4A8" android:textSize="10sp" android:maxLines="1"/>
 </LinearLayout>
