@@ -80,7 +80,7 @@ public class TravelMap {
      int mins=(int)Math.ceil(value.doubleValue()/60d);
      if(foot){walk=mins;prefs.edit().putString("walk",String.valueOf(mins)).apply();a.walk.setText(String.valueOf(mins));}else{city=mins;prefs.edit().putString("city",String.valueOf(mins)).apply();a.city.setText(String.valueOf(mins));}
      status.setText("До станции: "+(walk<0?"—":walk+" мин")+"   ·   До вуза: "+(city<0?"—":city+" мин"));
-     if(walk>=0&&city>=0){a.calculate();}
+     if(walk>=0&&city>=0){prefs.edit().putBoolean("route_measured",true).putLong("route_stamp",System.currentTimeMillis()).apply();a.calculate();}
     }catch(Exception e){status.setText("Маршрут построен; время недоступно");}
    }
    public void onMasstransitRoutesError(com.yandex.runtime.Error error){if(active)status.setText((foot?"Пеший":"Городской")+" маршрут недоступен. Проверь доступ к маршрутизации MapKit.");}
