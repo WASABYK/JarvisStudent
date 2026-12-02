@@ -26,7 +26,7 @@ public class TravelMap {
  private final List<Session> sessions=new ArrayList<>();
  private final List<Session.RouteListener> listeners=new ArrayList<>();
  private boolean active;
- private TimeOptions cityTime(){try{long target=java.time.LocalDateTime.of(java.time.LocalDate.parse(a.val(a.date)),java.time.LocalTime.parse(a.val(a.lesson))).atZone(StudentData.ZONE).minusMinutes(a.num(a.buffer)).toInstant().getEpochSecond();return new TimeOptions(null,target);}catch(Exception e){return new TimeOptions();}}
+ private TimeOptions cityTime(){try{long target=java.time.LocalDateTime.of(java.time.LocalDate.parse(a.val(a.date)),java.time.LocalTime.parse(a.val(a.lesson))).atZone(StudentData.ZONE).minusMinutes(a.num(a.buffer)).toInstant().toEpochMilli();return new TimeOptions(null,target);}catch(Exception e){return new TimeOptions();}}
  private int walk=-1,city=-1;
  public TravelMap(MainActivity a){this.a=a;prefs=a.getSharedPreferences("student",0);}
  static Point point(double[] v){return new Point(v[0],v[1]);}
